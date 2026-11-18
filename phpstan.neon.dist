@@ -1,0 +1,25 @@
+parameters:
+    level: 10
+    phpVersion: 80200
+    checkBenevolentUnionTypes: true
+    checkImplicitMixed: true
+    checkMissingCallableSignature: true
+    checkTooWideReturnTypesInProtectedAndPublicMethods: true
+    checkUninitializedProperties: true
+    additionalConstructors:
+        - PHPUnit\Framework\TestCase::setUp
+    rememberPossiblyImpureFunctionValues: false
+    reportUnmatchedIgnoredErrors: true
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - examples
+        - src
+        - tests
+        - tools
+    excludePaths:
+        analyseAndScan:
+            - examples/*/vendor (?)
+    ignoreErrors:
+        - # a plugin gets its properties in onLoad() and onEnable()
+            identifier: property.uninitialized
+            path: examples/*
