@@ -566,7 +566,11 @@ class ArenaManager{
 		return $this->availabilityChangeHooks;
 	}
 
-	private function notifyAvailabilityChange() : void{
+	/**
+	 * Tells signs and NPCs that whether someone can play may have changed. Call it when it's because of something that Ludus
+	 * doesn't see, such as the first map of your {@see \IvanCraft623\Ludus\join\ArenaFactory}.
+	 */
+	public function notifyAvailabilityChange() : void{
 		foreach($this->availabilityChangeHooks as $hook){
 			$hook();
 		}
