@@ -28,7 +28,8 @@ namespace IvanCraft623\Ludus\join;
 interface JoinRefusal{
 
 	/**
-	 * The same on every server. It must not be the one of a {@see StandardRefusal}.
+	 * The same on every server. It must not be the one of a {@see StandardRefusal}. Compare it if you have several servers:
+	 * your refusals arrive from the others as an {@see network\UnknownRefusal}.
 	 */
 	public function getId() : string;
 }
