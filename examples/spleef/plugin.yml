@@ -1,0 +1,8 @@
+name: Spleef
+main: examples\Spleef\Spleef
+version: 1.0.0
+api: 5.34.0
+
+permissions:
+  spleef.join:
+    default: true

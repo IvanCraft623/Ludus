@@ -1,0 +1,22 @@
+{
+    "name": "examples/spleef",
+    "description": "Spleef: break the snow under the others and be the last one standing",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\Spleef\\": "src/examples/Spleef/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
