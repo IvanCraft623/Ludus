@@ -1,0 +1,22 @@
+{
+    "name": "examples/ffa",
+    "description": "FFA: an endless free-for-all",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\Ffa\\": "src/examples/Ffa/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

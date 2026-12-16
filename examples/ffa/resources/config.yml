@@ -1,0 +1,8 @@
+# Seconds without taking damage after appearing. Attacking ends it.
+spawn-protection-seconds: 3
+
+# If someone falls or leaves this many seconds after being hit, the attacker gets the kill.
+combat-seconds: 10
+
+# Everyone in the FFA is told when a streak reaches a multiple of this number.
+announce-streak-every: 5

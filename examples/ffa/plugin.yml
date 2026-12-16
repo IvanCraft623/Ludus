@@ -1,0 +1,8 @@
+name: FFA
+main: examples\Ffa\Ffa
+version: 1.0.0
+api: 5.34.0
+
+permissions:
+  ffa.join:
+    default: true
