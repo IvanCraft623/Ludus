@@ -1,0 +1,22 @@
+{
+    "name": "examples/practice",
+    "description": "Practice: solo fights against a bot",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\Practice\\": "src/examples/Practice/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

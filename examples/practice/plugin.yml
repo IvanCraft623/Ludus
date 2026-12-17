@@ -1,0 +1,8 @@
+name: Practice
+main: examples\Practice\Practice
+version: 1.0.0
+api: 5.34.0
+
+permissions:
+  practice.join:
+    default: true
