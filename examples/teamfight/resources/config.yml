@@ -1,0 +1,11 @@
+# Whether players can hurt their own team.
+friendly-fire: false
+
+# Rounds a team needs to win the match, from 1 to 5.
+rounds-to-win: 2
+
+# How many times each player comes back in a round, up to 10. With 0, whoever dies is out.
+respawns: 1
+
+# wooden, stone or iron
+sword: stone

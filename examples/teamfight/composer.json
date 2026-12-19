@@ -1,0 +1,22 @@
+{
+    "name": "examples/teamfight",
+    "description": "Team Fight: two teams, several rounds, and wool to build with",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\TeamFight\\": "src/examples/TeamFight/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

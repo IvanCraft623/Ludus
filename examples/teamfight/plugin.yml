@@ -1,0 +1,8 @@
+name: TeamFight
+main: examples\TeamFight\TeamFight
+version: 1.0.0
+api: 5.34.0
+
+permissions:
+  teamfight.join:
+    default: true
