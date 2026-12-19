@@ -1,0 +1,22 @@
+{
+    "name": "examples/maze",
+    "description": "Maze: a race through a maze that is different every time",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\Maze\\": "src/examples/Maze/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

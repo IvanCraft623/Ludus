@@ -1,0 +1,8 @@
+name: Maze
+main: examples\Maze\Maze
+version: 1.0.0
+api: 5.34.0
+
+permissions:
+  maze.join:
+    default: true
