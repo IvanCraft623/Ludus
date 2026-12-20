@@ -1,0 +1,22 @@
+{
+    "name": "examples/spleef-full",
+    "description": "The Spleef of the guide with maps, modes, private games, a waiting lobby, signs, NPCs, leaderboards and a map editor",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\SpleefFull\\": "src/examples/SpleefFull/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
