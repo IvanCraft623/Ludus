@@ -1,0 +1,25 @@
+{
+    "name": "examples/network",
+    "description": "A matchmaking service for a network, and the channel that connects servers to it",
+    "type": "project",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ivancraft623/ludus": "*",
+        "pocketmine/log": "*",
+        "pocketmine/pocketmine-mp": "^5.34.0",
+        "ramsey/uuid": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "examples\\Network\\": "src/examples/Network/"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../.."
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
