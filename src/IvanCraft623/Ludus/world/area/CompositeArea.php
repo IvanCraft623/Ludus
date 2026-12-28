@@ -50,24 +50,19 @@ final readonly class CompositeArea implements Area{
 	}
 
 	public function contains(Vector3 $position) : bool{
-		$isIncluded = false;
-		foreach($this->included as $area){
-			if($area->contains($position)){
-				$isIncluded = true;
-				break;
-			}
-		}
-		if(!$isIncluded){
-			return false;
-		}
-
 		foreach($this->excluded as $area){
 			if($area->contains($position)){
 				return false;
 			}
 		}
 
-		return true;
+		foreach($this->included as $area){
+			if($area->contains($position)){
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public function containsBlock(Vector3 $position) : bool{
