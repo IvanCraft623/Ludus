@@ -57,7 +57,11 @@ final class TeamManager{
 	 * @param list<Team>   $teams
 	 */
 	public function __construct(private readonly ArenaPlayers $players, array $teams = []){
-		$players->getJoinHooks()->add(fn(Player $player, bool $isSpectator) => $this->giveTeamBack($player));
+		$players->getJoinHooks()->add(function(Player $player, bool $isSpectator) : void{
+			if(!$isSpectator){
+				$this->giveTeamBack($player);
+			}
+		});
 		$players->getPostLeaveHooks()->add($this->handleLeave(...));
 
 		foreach($teams as $team){

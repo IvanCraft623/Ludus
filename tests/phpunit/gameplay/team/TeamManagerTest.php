@@ -180,4 +180,18 @@ final class TeamManagerTest extends TestCase{
 		self::assertSame($red, $teamWhenJoining);
 		self::assertSame($red, $manager->getTeamByPlayer($alice));
 	}
+
+	public function testASpectatorDoesNotGetTheirTeamBack() : void{
+		$players = new ArenaPlayers();
+		$alice = new TestPlayer(1);
+		$teams = new TeamManager($players, [$red = new Team("red", 1, "Red", "")]);
+
+		$players->addActivePlayer($alice);
+		$teams->setTeam($alice, $red);
+		$players->getHeldPlaces()->holdForReturn($alice, 10);
+		$players->detachPlayer($alice, static fn() => null);
+
+		$players->addSpectator($alice);
+		self::assertFalse($red->hasMember($alice));
+	}
 }
