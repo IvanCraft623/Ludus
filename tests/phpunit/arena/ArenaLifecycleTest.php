@@ -26,6 +26,7 @@ use IvanCraft623\Ludus\arena\phase\ArenaPhase;
 use IvanCraft623\Ludus\arena\phase\TestPhase;
 use LogicException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class ArenaLifecycleTest extends TestCase{
 
@@ -165,5 +166,29 @@ final class ArenaLifecycleTest extends TestCase{
 
 		$manager->tick();
 		self::assertSame(1, $count);
+	}
+
+	public function testAnErrorDuringPhaseChangeDoesNotLockTheLifecycle() : void{
+		$manager = new ArenaManager();
+		$waiting = new TestPhase("waiting");
+		$arena = $this->createArena($manager, $waiting);
+		$shouldThrow = true;
+
+		$arena->getLifecycle()->getPhaseChangeHooks()->add(static function() use (&$shouldThrow) : void{
+			if($shouldThrow){
+				$shouldThrow = false;
+				throw new RuntimeException("boom");
+			}
+		});
+
+		try{
+			$arena->setPhase(new TestPhase("ingame"));
+			self::fail("The hook threw");
+		}catch(RuntimeException){
+		}
+
+		self::assertTrue($arena->getLifecycle()->isPhaseRunning());
+		$arena->setPhase(new TestPhase("ingame"));
+		self::assertSame("ingame", $arena->getPhase()->getName());
 	}
 }

@@ -196,18 +196,22 @@ final class ArenaLifecycle{
 
 		$previous = $this->getPhase();
 		$this->changingPhase = true;
-		$previous->stop();
-		if($this->closing){
-			return; // the phase closed the arena on its way out
+		try{
+			$previous->stop();
+			if($this->closing){
+				return; // the phase closed the arena on its way out
+			}
+
+			foreach($this->phaseChangeHooks as $hook){
+				$hook($previous, $phase);
+				if($this->closing){
+					return;
+				}
+			}
+		}finally{
+			$this->changingPhase = false;
 		}
 
-		foreach($this->phaseChangeHooks as $hook){
-			$hook($previous, $phase);
-			if($this->closing){
-				return;
-			}
-		}
-		$this->changingPhase = false;
 		$this->startPhase($phase);
 	}
 

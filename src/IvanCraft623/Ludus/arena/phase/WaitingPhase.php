@@ -167,7 +167,7 @@ abstract class WaitingPhase extends BasePhase{
 		if($this->arena->getRemainingSlots() === 0 && $this->countdown->shortenTo($this->getFullCountdownSeconds())){
 			$this->onCountdownShorten();
 		}
-		if($this->countdown->isOnWholeSecond()){
+		if($this->countdown->isOnWholeSecond() && $this->countdown->getRemainingSeconds() > 0){
 			$this->onCountdownSecond($this->countdown->getRemainingSeconds());
 		}
 
