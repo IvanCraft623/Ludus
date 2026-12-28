@@ -148,9 +148,6 @@ final class ArenaWorldManager{
 	 * @throws WorldException
 	 */
 	public function createWorld(UuidInterface $arenaId, string $templateName) : World{
-		if(!$this->enabled){
-			throw new LogicException("Call enable() before creating worlds, when the plugin is enabled");
-		}
 		$template = $this->templateManager->getTemplate($templateName);
 		if($template === null){
 			throw new WorldTemplateException("World template '$templateName' is not loaded");

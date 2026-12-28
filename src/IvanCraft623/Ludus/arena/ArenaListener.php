@@ -149,29 +149,22 @@ final class ArenaListener implements Listener{
 	 */
 	private function getPolicyRules() : array{
 		return [
-			BlockBreakEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBlockBreak && (!$event instanceof BlockBreakEvent || self::isBlockInside($policy, $event->getBlock()->getPosition())),
-			BlockPlaceEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBlockPlace && (!$event instanceof BlockPlaceEvent || self::isPlaceInside($policy, $event)),
-			EntityFrostWalkerEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBlockPlace && (!$event instanceof EntityFrostWalkerEvent || self::isBlockInside($policy, $event->getEntity()->getPosition()->down())),
+			BlockBreakEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockBreak,
+			BlockPlaceEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace,
+			EntityFrostWalkerEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace,
 			EntityItemPickupEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowItemPickup,
 			EntityShootBowEvent::class => static fn(PhasePolicy $policy) : bool => true,
-			EntityTrampleFarmlandEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBlockBreak && (!$event instanceof EntityTrampleFarmlandEvent || self::isBlockInside($policy, $event->getBlock()->getPosition())),
+			EntityTrampleFarmlandEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockBreak,
 			CraftItemEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowInventoryEdit,
 			InventoryTransactionEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
 				$policy->allowInventoryEdit || ($policy->allowItemDrop && self::isOnlyDrop($event)),
-			PlayerBucketEmptyEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBlockPlace && (!$event instanceof PlayerBucketEmptyEvent || self::isBlockInside($policy, $event->getBlockClicked()->getPosition()->getSide($event->getBlockFace()))),
-			PlayerBucketFillEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBucketFill && (!$event instanceof PlayerBucketFillEvent || self::isBlockInside($policy, $event->getBlockClicked()->getPosition())),
+			PlayerBucketEmptyEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace,
+			PlayerBucketFillEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBucketFill,
 			PlayerDropItemEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowItemDrop,
 			PlayerExhaustEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowHunger,
 			PlayerInteractEvent::class => static fn(PhasePolicy $policy) : bool => true,
 			PlayerItemEnchantEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowInventoryEdit,
-			SignChangeEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
-				$policy->allowBlockPlace && (!$event instanceof SignChangeEvent || self::isBlockInside($policy, $event->getSign()->getPosition()))
+			SignChangeEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace
 		];
 	}
 
@@ -185,21 +178,31 @@ final class ArenaListener implements Listener{
 			return;
 		}
 
-		if(self::isOut($arena, $player) || !$isAllowed($arena->getPhase()->getPolicy(), $event)){
+		$policy = $arena->getPhase()->getPolicy();
+		if(self::isOut($arena, $player) || !$isAllowed($policy, $event) || !self::isInsidePlayableArea($policy, $event)){
 			$event->cancel();
 		}
 	}
 
-	private static function isBlockInside(PhasePolicy $policy, Vector3 $position) : bool{
-		return $policy->playableArea === null || $policy->playableArea->containsBlock($position);
-	}
-
-	private static function isPlaceInside(PhasePolicy $policy, BlockPlaceEvent $event) : bool{
+	private static function isInsidePlayableArea(PhasePolicy $policy, Event $event) : bool{
 		$area = $policy->playableArea;
 		if($area === null){
 			return true;
 		}
 
+		return match(true){
+			$event instanceof BlockBreakEvent,
+			$event instanceof EntityTrampleFarmlandEvent => $area->containsBlock($event->getBlock()->getPosition()),
+			$event instanceof BlockPlaceEvent => self::isPlaceInside($area, $event),
+			$event instanceof EntityFrostWalkerEvent => $area->containsBlock($event->getEntity()->getPosition()->down()),
+			$event instanceof PlayerBucketEmptyEvent => $area->containsBlock($event->getBlockClicked()->getPosition()->getSide($event->getBlockFace())),
+			$event instanceof PlayerBucketFillEvent => $area->containsBlock($event->getBlockClicked()->getPosition()),
+			$event instanceof SignChangeEvent => $area->containsBlock($event->getSign()->getPosition()),
+			default => true
+		};
+	}
+
+	private static function isPlaceInside(Area $area, BlockPlaceEvent $event) : bool{
 		foreach($event->getTransaction()->getBlocks() as [$x, $y, $z, $_]){
 			if(!$area->containsBlock(new Vector3($x, $y, $z))){
 				return false;
@@ -257,7 +260,7 @@ final class ArenaListener implements Listener{
 		}
 
 		$isBlockClick = $event->getAction() === PlayerInteractEvent::LEFT_CLICK_BLOCK || $event->getAction() === PlayerInteractEvent::RIGHT_CLICK_BLOCK;
-		if($isBlockClick && !self::isBlockInside($policy, $event->getBlock()->getPosition())){
+		if($isBlockClick && $policy->playableArea !== null && !$policy->playableArea->containsBlock($event->getBlock()->getPosition())){
 			$event->cancel();
 			return;
 		}
