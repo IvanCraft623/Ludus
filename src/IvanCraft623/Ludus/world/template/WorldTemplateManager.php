@@ -38,6 +38,7 @@ use function array_filter;
 use function array_map;
 use function array_values;
 use function basename;
+use function clearstatcache;
 use function count;
 use function filemtime;
 use function filesize;
@@ -104,6 +105,7 @@ final class WorldTemplateManager{
 			$this->sourcePaths[$name] = $realPath;
 			return;
 		}
+		clearstatcache(true, $sourcePath);
 		$size = filesize($sourcePath);
 		$mtime = filemtime($sourcePath);
 		$stampHash = hash("xxh3", ($size === false ? "0" : (string) $size) . ":" . ($mtime === false ? "0" : (string) $mtime));
@@ -134,6 +136,7 @@ final class WorldTemplateManager{
 					"If a match is still playing this version of the map, load it again when it ends. If not, another server or plugin uses the same folder, and each one needs its own", 0, $e);
 			}
 			if(!$isCached){
+				$cleanup();
 				throw $e;
 			}
 

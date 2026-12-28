@@ -143,6 +143,33 @@ final class WorldTemplateManagerTest extends TestCase{
 		}
 	}
 
+	public function testFailedFreshZipExtractCleansUpItsDirectory() : void{
+		$directory = Path::join(sys_get_temp_dir(), "ludus_badzip_" . uniqid("", true));
+		$source = Path::join($directory, "source");
+		$zip = Path::join($directory, "map.zip");
+		$cache = Path::join($directory, "cache");
+		$data = $this->createStub(WorldData::class);
+		$data->method("getSeed")->willThrowException(new NoSuchTagException("RandomSeed"));
+		$provider = $this->createStub(WritableWorldProvider::class);
+		$provider->method("getWorldData")->willReturn($data);
+		$manager = $this->createManager($cache, static fn() : WritableWorldProvider => $provider);
+
+		mkdir($source, 0777, true);
+		file_put_contents(Path::join($source, "level.dat"), "level");
+		try{
+			WorldArchive::pack($source, $zip);
+			try{
+				$manager->loadTemplate("Snow", $zip);
+				self::fail("Opening the world data should fail");
+			}catch(WorldTemplateException){
+				$copies = glob(Path::join($cache, "*"));
+				self::assertSame([], $copies === false ? [] : $copies);
+			}
+		}finally{
+			Filesystem::recursiveUnlink($directory);
+		}
+	}
+
 	/**
 	 * @param ?Closure(string) : WritableWorldProvider $openWorld
 	 */

@@ -148,6 +148,9 @@ final class ArenaWorldManager{
 	 * @throws WorldException
 	 */
 	public function createWorld(UuidInterface $arenaId, string $templateName) : World{
+		if(!$this->enabled){
+			throw new LogicException("Call enable() before creating worlds, when the plugin is enabled");
+		}
 		$template = $this->templateManager->getTemplate($templateName);
 		if($template === null){
 			throw new WorldTemplateException("World template '$templateName' is not loaded");
@@ -264,19 +267,23 @@ final class ArenaWorldManager{
 	 */
 	private function openWorld(UuidInterface $arenaId, string $folder, ArenaWorldProvider $provider) : World{
 		if(!$this->enabled){
+			$provider->close();
 			throw new LogicException("Call enable() before creating worlds, when the plugin is enabled");
 		}
 
 		$this->pendingProviders[$folder] = $provider;
+		$world = null;
 
 		try{
 			$world = $this->worldManager->loadWorld($folder) ? $this->worldManager->getWorldByName($folder) : null;
 		}finally{
 			unset($this->pendingProviders[$folder]);
+			if($world === null){
+				$provider->close();
+			}
 		}
 
 		if($world === null){
-			$provider->close();
 			throw new WorldException("Could not load world '$folder'");
 		}
 
