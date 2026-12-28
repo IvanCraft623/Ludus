@@ -486,12 +486,13 @@ final class JoinServiceTest extends TestCase{
 		$party = [$leader, $other];
 		$matchmaker->resolvers[0]->resolve(new ArenaDestination($this->arenas, $arena));
 		self::assertSame([1 => $leader], $arena->getPlayers()->getActivePlayers());
+		self::assertSame(["Member", StandardRefusal::SEARCH_CANCELLED], $this->results[1]);
 
 		$this->now += 1.0;
 		$service->join($leader);
 		$party = null;
 		$matchmaker->resolvers[1]->resolve(new ArenaDestination($this->arenas, $this->createArena()));
-		self::assertSame(["Leader", StandardRefusal::NOT_PARTY_LEADER], $this->results[3]);
+		self::assertSame(["Leader", StandardRefusal::NOT_PARTY_LEADER], $this->results[4]);
 		self::assertSame($arena, $this->arenas->getArenaByPlayer($leader));
 	}
 

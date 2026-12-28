@@ -409,6 +409,9 @@ final class JoinService{
 		}
 
 		$current = $isParty ? $this->removeOldMembers($request) : $request;
+		if($current !== null && count($current->players) !== count($request->players)){
+			$this->failRest($request, array_values(array_udiff($request->players, $current->players, self::comparePlayers(...))));
+		}
 		$refusal = $current === null ? StandardRefusal::NOT_PARTY_LEADER : $this->validateMembers($current);
 		$current ??= $request;
 		$result = $refusal ?? ($answer instanceof JoinDestination ? $this->send($current->players, $answer) : $answer);

@@ -333,7 +333,15 @@ final class LocalMatchmaker implements Matchmaker{
 			if($arena instanceof JoinRefusal){
 				return $arena;
 			}
-			$this->arenaManager->registerArena($arena);
+			$registered = false;
+			try{
+				$this->arenaManager->registerArena($arena);
+				$registered = true;
+			}finally{
+				if(!$registered){
+					$arena->close();
+				}
+			}
 		}catch(WaitingLobbyNotFoundException){
 			return StandardRefusal::NO_WAITING_LOBBY;
 		}catch(WorldTemplateException | WorldException $e){
