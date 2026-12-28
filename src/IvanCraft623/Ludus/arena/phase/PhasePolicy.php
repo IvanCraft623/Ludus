@@ -24,6 +24,7 @@ namespace IvanCraft623\Ludus\arena\phase;
 
 use IvanCraft623\Ludus\arena\ArenaEventHandler;
 use IvanCraft623\Ludus\arena\ArenaListener;
+use IvanCraft623\Ludus\world\area\Area;
 
 /**
  * What players can do during an {@see ArenaPhase}.
@@ -35,12 +36,13 @@ use IvanCraft623\Ludus\arena\ArenaListener;
 final readonly class PhasePolicy{
 
 	/**
-	 * @param bool $allowBlockBreak    also trampling crops, and explosions breaking blocks
-	 * @param bool $allowBlockPlace    also emptying buckets, fire, paintings, spawn eggs, end crystals, writing signs, and what tools and bone meal do to blocks
-	 * @param bool $allowBlockInteract using blocks: chests, doors, buttons...
-	 * @param bool $allowPvp           hits and arrows, not the effects of splash potions
-	 * @param bool $allowInventoryEdit moving items, crafting and enchanting. Dropping them has its own permission
-	 * @param bool $allowBucketFill    taking water, lava or milk
+	 * @param bool  $allowBlockBreak    also trampling crops, and explosions breaking blocks
+	 * @param bool  $allowBlockPlace    also emptying buckets, fire, paintings, spawn eggs, end crystals, writing signs, and what tools and bone meal do to blocks
+	 * @param bool  $allowBlockInteract using blocks: chests, doors, buttons...
+	 * @param bool  $allowPvp           hits and arrows, not the effects of splash potions
+	 * @param bool  $allowInventoryEdit moving items, crafting and enchanting. Dropping them has its own permission
+	 * @param bool  $allowBucketFill    taking water, lava or milk
+	 * @param ?Area $playableArea       if set, block edits, block interactions and explosions outside it are rejected
 	 */
 	public function __construct(
 		public bool $allowBlockBreak = false,
@@ -52,7 +54,8 @@ final readonly class PhasePolicy{
 		public bool $allowItemDrop = false,
 		public bool $allowItemPickup = false,
 		public bool $allowInventoryEdit = false,
-		public bool $allowBucketFill = false
+		public bool $allowBucketFill = false,
+		public ?Area $playableArea = null
 	){
 	}
 

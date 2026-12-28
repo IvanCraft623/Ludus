@@ -28,12 +28,15 @@ use IvanCraft623\Ludus\arena\phase\PhasePolicy;
 use IvanCraft623\Ludus\arena\phase\TestPhase;
 use IvanCraft623\Ludus\testing\TestPlayer;
 use IvanCraft623\Ludus\testing\TestPlugin;
+use IvanCraft623\Ludus\world\area\CuboidArea;
 use PHPUnit\Framework\TestCase;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\entity\Entity;
 use pocketmine\entity\EntitySizeInfo;
 use pocketmine\entity\Living;
+use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockExplodeEvent;
+use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\entity\EntityExplodeEvent;
@@ -55,10 +58,12 @@ use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\VanillaItems;
 use pocketmine\math\Facing;
+use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginManager;
 use pocketmine\Server;
 use pocketmine\utils\MainLogger;
+use pocketmine\world\BlockTransaction;
 use pocketmine\world\Position;
 use pocketmine\world\World;
 
@@ -681,5 +686,49 @@ final class ArenaListenerTest extends TestCase{
 			self::assertCount($allowed ? 1 : 0, $explosion->getIgnitions());
 			HandlerListManager::global()->unregisterAll();
 		}
+	}
+
+	public function testPlayableAreaRejectsActionsOutsideItsBounds() : void{
+		$world = $this->createStub(World::class);
+		$world->method("isLoaded")->willReturn(true);
+		$area = CuboidArea::fromBlocks(new Vector3(0, 64, 0), new Vector3(10, 70, 10));
+		$policy = new PhasePolicy(allowBlockBreak: true, allowBlockPlace: true, allowBlockInteract: true, playableArea: $area);
+		$manager = new ArenaManager();
+		$this->createListener($manager)->enable();
+		$arena = new TestArena(null, new TestPhase("ingame", policy: $policy), world: $world);
+		$alice = new TestPlayer(1, "Alice");
+		$manager->registerArena($arena);
+		$arena->addPlayer($alice);
+
+		$inside = clone VanillaBlocks::STONE();
+		$inside->position($world, 5, 64, 5);
+		$outside = clone VanillaBlocks::STONE();
+		$outside->position($world, 11, 64, 5);
+
+		$breakIn = new BlockBreakEvent($alice, $inside, VanillaItems::AIR());
+		$breakOut = new BlockBreakEvent($alice, $outside, VanillaItems::AIR());
+		$breakIn->call();
+		$breakOut->call();
+		self::assertFalse($breakIn->isCancelled());
+		self::assertTrue($breakOut->isCancelled());
+
+		$txCross = new BlockTransaction($world);
+		$txCross->addBlockAt(5, 64, 5, VanillaBlocks::STONE());
+		$txCross->addBlockAt(11, 64, 5, VanillaBlocks::STONE());
+		$placeCross = new BlockPlaceEvent($alice, $txCross, $inside, VanillaItems::AIR());
+		$placeCross->call();
+		self::assertTrue($placeCross->isCancelled());
+
+		$clickIn = new PlayerInteractEvent($alice, VanillaItems::AIR(), $inside, null, Facing::UP);
+		$clickOut = new PlayerInteractEvent($alice, VanillaItems::AIR(), $outside, null, Facing::UP);
+		$clickIn->call();
+		$clickOut->call();
+		self::assertFalse($clickIn->isCancelled());
+		self::assertTrue($clickOut->isCancelled());
+
+		$explosion = new BlockExplodeEvent($inside, new Position(5, 64, 5, $world), [$inside, $outside], 100.0, [$inside, $outside]);
+		$explosion->call();
+		self::assertSame([$inside], $explosion->getAffectedBlocks());
+		self::assertSame([$inside], $explosion->getIgnitions());
 	}
 }

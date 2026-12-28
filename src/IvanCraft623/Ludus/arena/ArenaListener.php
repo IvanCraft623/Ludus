@@ -24,6 +24,7 @@ namespace IvanCraft623\Ludus\arena;
 
 use Closure;
 use IvanCraft623\Ludus\arena\phase\PhasePolicy;
+use IvanCraft623\Ludus\world\area\Area;
 use pocketmine\block\BaseSign;
 use pocketmine\block\Block;
 use pocketmine\block\Dirt;
@@ -32,7 +33,6 @@ use pocketmine\block\Pumpkin;
 use pocketmine\block\TNT;
 use pocketmine\block\utils\CopperMaterial;
 use pocketmine\block\Wood;
-use pocketmine\entity\Entity;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockExplodeEvent;
 use pocketmine\event\block\BlockPlaceEvent;
@@ -72,8 +72,11 @@ use pocketmine\item\Item;
 use pocketmine\item\ItemTypeIds;
 use pocketmine\item\PaintingItem;
 use pocketmine\item\SpawnEgg;
+use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use function array_filter;
+use function array_values;
 use function method_exists;
 
 /**
@@ -91,7 +94,7 @@ final class ArenaListener implements Listener{
 
 	private readonly ArenaEventDispatcher $dispatcher;
 
-	/** @var ?array{Entity, ?Entity} who was hit last and by what, if it was cancelled */
+	/** @var ?array{int, ?int} entity IDs of who was hit last and by what, if it was cancelled */
 	private ?array $cancelledHit = null;
 
 	/**
@@ -146,22 +149,29 @@ final class ArenaListener implements Listener{
 	 */
 	private function getPolicyRules() : array{
 		return [
-			BlockBreakEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockBreak,
-			BlockPlaceEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace,
-			EntityFrostWalkerEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace,
+			BlockBreakEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBlockBreak && (!$event instanceof BlockBreakEvent || self::isBlockInside($policy, $event->getBlock()->getPosition())),
+			BlockPlaceEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBlockPlace && (!$event instanceof BlockPlaceEvent || self::isPlaceInside($policy, $event)),
+			EntityFrostWalkerEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBlockPlace && (!$event instanceof EntityFrostWalkerEvent || self::isBlockInside($policy, $event->getEntity()->getPosition()->down())),
 			EntityItemPickupEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowItemPickup,
 			EntityShootBowEvent::class => static fn(PhasePolicy $policy) : bool => true,
-			EntityTrampleFarmlandEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockBreak,
+			EntityTrampleFarmlandEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBlockBreak && (!$event instanceof EntityTrampleFarmlandEvent || self::isBlockInside($policy, $event->getBlock()->getPosition())),
 			CraftItemEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowInventoryEdit,
 			InventoryTransactionEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
 				$policy->allowInventoryEdit || ($policy->allowItemDrop && self::isOnlyDrop($event)),
-			PlayerBucketEmptyEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace,
-			PlayerBucketFillEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBucketFill,
+			PlayerBucketEmptyEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBlockPlace && (!$event instanceof PlayerBucketEmptyEvent || self::isBlockInside($policy, $event->getBlockClicked()->getPosition()->getSide($event->getBlockFace()))),
+			PlayerBucketFillEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBucketFill && (!$event instanceof PlayerBucketFillEvent || self::isBlockInside($policy, $event->getBlockClicked()->getPosition())),
 			PlayerDropItemEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowItemDrop,
 			PlayerExhaustEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowHunger,
 			PlayerInteractEvent::class => static fn(PhasePolicy $policy) : bool => true,
 			PlayerItemEnchantEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowInventoryEdit,
-			SignChangeEvent::class => static fn(PhasePolicy $policy) : bool => $policy->allowBlockPlace
+			SignChangeEvent::class => static fn(PhasePolicy $policy, Event $event) : bool =>
+				$policy->allowBlockPlace && (!$event instanceof SignChangeEvent || self::isBlockInside($policy, $event->getSign()->getPosition()))
 		];
 	}
 
@@ -178,6 +188,25 @@ final class ArenaListener implements Listener{
 		if(self::isOut($arena, $player) || !$isAllowed($arena->getPhase()->getPolicy(), $event)){
 			$event->cancel();
 		}
+	}
+
+	private static function isBlockInside(PhasePolicy $policy, Vector3 $position) : bool{
+		return $policy->playableArea === null || $policy->playableArea->containsBlock($position);
+	}
+
+	private static function isPlaceInside(PhasePolicy $policy, BlockPlaceEvent $event) : bool{
+		$area = $policy->playableArea;
+		if($area === null){
+			return true;
+		}
+
+		foreach($event->getTransaction()->getBlocks() as [$x, $y, $z, $_]){
+			if(!$area->containsBlock(new Vector3($x, $y, $z))){
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -224,6 +253,12 @@ final class ArenaListener implements Listener{
 	public function onPlayerInteract(PlayerInteractEvent $event) : void{
 		$policy = $this->arenaManager->getArenaByPlayer($event->getPlayer())?->getPhase()->getPolicy();
 		if($policy === null){
+			return;
+		}
+
+		$isBlockClick = $event->getAction() === PlayerInteractEvent::LEFT_CLICK_BLOCK || $event->getAction() === PlayerInteractEvent::RIGHT_CLICK_BLOCK;
+		if($isBlockClick && !self::isBlockInside($policy, $event->getBlock()->getPosition())){
+			$event->cancel();
 			return;
 		}
 
@@ -278,9 +313,17 @@ final class ArenaListener implements Listener{
 	 */
 	public function onEntityExplode(EntityExplodeEvent $event) : void{
 		$arena = $this->arenaManager->getArenaByWorld($event->getEntity()->getWorld());
-		if($arena !== null && !$arena->getPhase()->getPolicy()->allowBlockBreak){
+		if($arena === null){
+			return;
+		}
+
+		$policy = $arena->getPhase()->getPolicy();
+		if(!$policy->allowBlockBreak){
 			$event->setBlockList([]);
 			$event->setIgnitions([]);
+		}elseif($policy->playableArea !== null){
+			$event->setBlockList(self::filterBlocks($event->getBlockList(), $policy->playableArea));
+			$event->setIgnitions(self::filterBlocks($event->getIgnitions(), $policy->playableArea));
 		}
 	}
 
@@ -291,10 +334,27 @@ final class ArenaListener implements Listener{
 	 */
 	public function onBlockExplode(BlockExplodeEvent $event) : void{
 		$arena = $this->arenaManager->getArenaByWorld($event->getPosition()->getWorld());
-		if($arena !== null && !$arena->getPhase()->getPolicy()->allowBlockBreak){
+		if($arena === null){
+			return;
+		}
+
+		$policy = $arena->getPhase()->getPolicy();
+		if(!$policy->allowBlockBreak){
 			$event->setAffectedBlocks([]);
 			$event->setIgnitions([]);
+		}elseif($policy->playableArea !== null){
+			$event->setAffectedBlocks(self::filterBlocks($event->getAffectedBlocks(), $policy->playableArea));
+			$event->setIgnitions(self::filterBlocks($event->getIgnitions(), $policy->playableArea));
 		}
+	}
+
+	/**
+	 * @param array<Block> $blocks
+	 *
+	 * @return list<Block>
+	 */
+	private static function filterBlocks(array $blocks, Area $area) : array{
+		return array_values(array_filter($blocks, static fn(Block $block) : bool => $area->containsBlock($block->getPosition())));
 	}
 
 	/**
@@ -330,9 +390,8 @@ final class ArenaListener implements Listener{
 	 * @priority MONITOR
 	 */
 	public function onEntityHit(EntityDamageByEntityEvent $event) : void{
-		$this->cancelledHit = $event->isCancelled()
-			? [$event->getEntity(), $event instanceof EntityDamageByChildEntityEvent ? $event->getChild() : $event->getDamager()]
-			: null;
+		$combuster = $event instanceof EntityDamageByChildEntityEvent ? $event->getChild() : $event->getDamager();
+		$this->cancelledHit = $event->isCancelled() ? [$event->getEntity()->getId(), $combuster?->getId()] : null;
 	}
 
 	/**
@@ -343,7 +402,7 @@ final class ArenaListener implements Listener{
 	public function onEntityCombust(EntityCombustByEntityEvent $event) : void{
 		$victim = $event->getEntity();
 		$arena = $victim instanceof Player ? $this->arenaManager->getArenaByPlayer($victim) : null;
-		if($arena !== null && $this->cancelledHit === [$victim, $event->getCombuster()]){
+		if($arena !== null && $this->cancelledHit === [$victim->getId(), $event->getCombuster()->getId()]){
 			$event->cancel();
 		}
 	}
