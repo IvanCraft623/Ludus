@@ -41,20 +41,23 @@ final readonly class WaitingLobbyData{
 	private const KEY_SPAWNS = "spawns";
 	private const KEY_TIME_TICKS = "timeTicks";
 	private const KEY_LEADERBOARD = "leaderboard";
+	private const KEY_LEADERBOARDS = "leaderboards";
 	private const KEY_TOP_STANDS = "topStands";
 	private const KEY_RANK = "rank";
 
 	/**
 	 * @param non-empty-string           $name
 	 * @param non-empty-list<SpawnPoint> $spawns
-	 * @param array<int, SpawnPoint>     $topStands rank (starting at 1) => stand spawn point
+	 * @param array<int, SpawnPoint>     $topStands    rank (starting at 1) => stand spawn point
+	 * @param array<string, Vector3>     $leaderboards leaderboard name => position
 	 */
 	public function __construct(
 		public string $name,
 		public int $timeTicks,
 		public array $spawns,
 		public ?Vector3 $leaderboardPosition = null,
-		public array $topStands = []
+		public array $topStands = [],
+		public array $leaderboards = []
 	){
 		if($name === ""){
 			throw new InvalidArgumentException("Waiting lobby name must not be empty");
@@ -91,6 +94,20 @@ final readonly class WaitingLobbyData{
 			throw new InvalidArgumentException("Waiting lobby 'leaderboard' must be an object");
 		}
 
+		$rawLeaderboards = $data[self::KEY_LEADERBOARDS] ?? [];
+		if(!is_array($rawLeaderboards)){
+			throw new InvalidArgumentException("Waiting lobby 'leaderboards' must be a map");
+		}
+
+		$leaderboards = [];
+
+		foreach($rawLeaderboards as $boardName => $position){
+			if(!is_string($boardName) || $boardName === "" || !is_array($position)){
+				throw new InvalidArgumentException("Each waiting lobby leaderboard entry must map a name to a position object");
+			}
+			$leaderboards[$boardName] = SpawnPoint::fromArray($position)->toVector3();
+		}
+
 		$rawStands = $data[self::KEY_TOP_STANDS] ?? [];
 		if(!is_array($rawStands)){
 			throw new InvalidArgumentException("Waiting lobby top stands must be a list");
@@ -119,7 +136,8 @@ final readonly class WaitingLobbyData{
 			$timeTicks,
 			$spawns,
 			$leaderboard === null ? null : SpawnPoint::fromArray($leaderboard)->toVector3(),
-			$topStands
+			$topStands,
+			$leaderboards
 		);
 	}
 }
