@@ -1,0 +1,12 @@
+# Checks the code samples of the docs. Run "composer analyse-docs", which builds them first.
+parameters:
+    level: 8
+    phpVersion: 80200
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - build/docs-samples
+    scanDirectories:
+        - src
+    ignoreErrors:
+        - # a sample shows how to do something, not where it is called from
+            identifier: method.unused
