@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  code-style:
+    name: PHP-CS-Fixer
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The fixer is pinned, so a newer version can't start flagging files nobody touched.
+      - name: Set up PHP and PHP-CS-Fixer
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: 8.2
+          tools: php-cs-fixer:3.95.27
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the library
+        run: php-cs-fixer fix --dry-run --diff --ansi
+
+      - name: Check the examples
+        if: ${{ !cancelled() }}
+        run: php-cs-fixer fix --config=examples/.php-cs-fixer.php --dry-run --diff --ansi
+
+  checks:
+    name: PHPStan, docs and PHPUnit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: axolotl-pm/setup-php-action@1.0.0
+        with:
+          php-version: 8.4
+          install-path: ./bin
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      - name: Install Composer dependencies
+        id: install
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      # Each check runs even if an earlier one failed, so one run reports every problem.
+      - name: PHPStan
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: composer analyse
+
+      - name: Code samples of the docs
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: composer analyse-docs
+
+      - name: PHPUnit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: composer test
+
+      # It isn't a plugin, so it only has what its composer.json asks for. It runs until it is stopped: 124 is the time limit.
+      - name: Start the matchmaker of the network example
+        if: ${{ !cancelled() }}
+        run: |
+          composer install --working-dir=examples/network --no-dev --prefer-dist --no-interaction --no-progress
+          status=0
+          timeout 5 php examples/network/matchmaker.php || status=$?
+          test "$status" -eq 124
+
+  server:
+    name: Examples on PocketMine-MP ${{ matrix.pocketmine }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: "8.2"
+            pocketmine: 5.34.0 # the oldest version Ludus works with
+          - php: "8.4"
+            pocketmine: ^5.34
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: axolotl-pm/setup-php-action@1.0.0
+        with:
+          php-version: ${{ matrix.php }}
+          install-path: ./bin
+
+      - name: Download PocketMine-MP
+        run: composer create-project pocketmine/pocketmine-mp ../server "${{ matrix.pocketmine }}" --no-dev --prefer-dist --no-interaction --no-progress
+
+      - name: Start each example
+        run: |
+          for plugin in examples/*/plugin.yml; do
+            php -d phar.readonly=0 tools/boot-example.php ../server "$(dirname "$plugin")"
+          done
+
+      - name: Start the Spleef of each page of the docs
+        run: |
+          php tools/build-docs-samples.php ../server
+          for plugin in build/docs-samples/*/plugin.yml; do
+            php -d phar.readonly=0 tools/boot-example.php ../server "$(dirname "$plugin")"
+          done
